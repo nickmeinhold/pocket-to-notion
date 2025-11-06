@@ -1,0 +1,23 @@
+{
+  "name": "pocket-api-functions",
+  "version": "1.0.0",
+  "description": "Firebase Functions for Pocket API OAuth",
+  "main": "index.js",
+  "dependencies": {
+    "@notionhq/client": "^5.3.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "firebase-admin": "^13.6.0",
+    "firebase-functions": "^6.6.0",
+    "node-fetch": "^2.7.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.1",
+    "eslint-config-google": "^0.14.0",
+    "firebase-functions-test": "^3.4.1"
+  },
+  "private": true,
+  "engines": {
+    "node": "20"
+  }
+}

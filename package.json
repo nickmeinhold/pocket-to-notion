@@ -1,0 +1,26 @@
+{
+  "name": "pocket-api-auth",
+  "version": "1.0.0",
+  "description": "Firebase Functions app for Pocket API OAuth authentication",
+  "main": "index.js",
+  "scripts": {
+    "serve": "firebase emulators:start --only functions,hosting",
+    "shell": "firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy",
+    "logs": "firebase functions:log",
+    "build": "cd functions && npm run build",
+    "dev": "firebase emulators:start"
+  },
+  "keywords": [
+    "firebase",
+    "functions",
+    "oauth",
+    "pocket-api"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "firebase-tools": "^14.24.0"
+  }
+}

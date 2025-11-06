@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pocket API OAuth Demo</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+        background-color: #f5f5f5;
+      }
+
+      .container {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      h1 {
+        color: #333;
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .step {
+        margin-bottom: 30px;
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        background-color: #fafafa;
+      }
+
+      .step h3 {
+        margin-top: 0;
+        color: #555;
+      }
+
+      input[type="text"] {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 16px;
+        margin-bottom: 10px;
+      }
+
+      button {
+        background-color: #007cba;
+        color: white;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 16px;
+        margin-right: 10px;
+      }
+
+      button:hover {
+        background-color: #005a87;
+      }
+
+      button:disabled {
+        background-color: #ccc;
+        cursor: not-allowed;
+      }
+
+      .success {
+        background-color: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
+        padding: 15px;
+        border-radius: 4px;
+        margin-top: 15px;
+      }
+
+      .error {
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+        padding: 15px;
+        border-radius: 4px;
+        margin-top: 15px;
+      }
+
+      .info {
+        background-color: #d1ecf1;
+        border: 1px solid #bee5eb;
+        color: #0c5460;
+        padding: 15px;
+        border-radius: 4px;
+        margin-top: 15px;
+      }
+
+      .loading {
+        display: none;
+        color: #666;
+        font-style: italic;
+      }
+
+      pre {
+        background-color: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 4px;
+        padding: 15px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+
+      .auth-url {
+        word-break: break-all;
+        background-color: #e9ecef;
+        padding: 10px;
+        border-radius: 4px;
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🗂️ Pocket API OAuth Demo</h1>
+
+      <div class="info">
+        <strong>Instructions:</strong>
+        <ol>
+          <li>
+            Get a Pocket API consumer key from
+            <a href="https://getpocket.com/developer/" target="_blank"
+              >Pocket Developer Portal</a
+            >
+          </li>
+          <li>Enter your consumer key below</li>
+          <li>Click "Start OAuth Flow" to get the authorization URL</li>
+          <li>Visit the authorization URL to approve the app</li>
+          <li>Return here and click "Get Access Token"</li>
+          <li>
+            <strong>Optional:</strong> Save your Pocket items to a Notion
+            database
+          </li>
+        </ol>
+      </div>
+
+      <!-- Step 1: Enter Consumer Key -->
+      <div class="step">
+        <h3>Step 1: Enter Consumer Key</h3>
+        <input
+          type="text"
+          id="consumerKey"
+          placeholder="Enter your Pocket API consumer key"
+        />
+        <button onclick="startOAuthFlow()" id="startButton">
+          Start OAuth Flow
+        </button>
+        <div class="loading" id="step1Loading">Getting request token...</div>
+        <div id="step1Result"></div>
+      </div>
+
+      <!-- Step 2: Authorization -->
+      <div class="step">
+        <h3>Step 2: Authorization</h3>
+        <div id="authInstructions" style="display: none">
+          <p>Click the button below to open the Pocket authorization page:</p>
+          <button onclick="openAuthUrl()" id="authButton">
+            Open Authorization Page
+          </button>
+          <div class="auth-url" id="authUrlDisplay"></div>
+          <p>
+            <em
+              >After authorizing the app on Pocket's website, return here and
+              proceed to Step 3.</em
+            >
+          </p>
+        </div>
+      </div>
+
+      <!-- Step 3: Get Access Token -->
+      <div class="step">
+        <h3>Step 3: Get Access Token</h3>
+        <button onclick="getAccessToken()" id="tokenButton" disabled>
+          Get Access Token
+        </button>
+        <div class="loading" id="step3Loading">Getting access token...</div>
+        <div id="step3Result"></div>
+      </div>
+
+      <!-- Step 4: Test Access -->
+      <div class="step">
+        <h3>Step 4: Test Access</h3>
+        <div id="finalResults"></div>
+      </div>
+
+      <!-- Step 5: Save to Notion (Optional) -->
+      <div class="step">
+        <h3>Step 5: Save to Notion (Optional)</h3>
+        <div class="info">
+          <p><strong>Setup Required:</strong></p>
+          <ol>
+            <li>
+              Create a
+              <a
+                href="https://developers.notion.com/docs/create-a-notion-integration"
+                target="_blank"
+                >Notion integration</a
+              >
+            </li>
+            <li>Copy your Notion integration token</li>
+            <li>
+              Create a database in Notion with these properties:
+              <ul>
+                <li><strong>Title</strong> (Title)</li>
+                <li><strong>URL</strong> (URL)</li>
+                <li><strong>Excerpt</strong> (Text)</li>
+                <li><strong>Date Added</strong> (Date)</li>
+                <li><strong>Word Count</strong> (Number)</li>
+                <li><strong>Tags</strong> (Multi-select)</li>
+                <li><strong>Source</strong> (Select)</li>
+              </ul>
+            </li>
+            <li>Share your database with your integration</li>
+            <li>Copy your database ID from the URL</li>
+          </ol>
+        </div>
+        <input
+          type="text"
+          id="notionToken"
+          placeholder="Enter your Notion integration token"
+          style="margin-bottom: 10px"
+        />
+        <input
+          type="text"
+          id="databaseId"
+          placeholder="Enter your Notion database ID"
+          style="margin-bottom: 10px"
+        />
+        <button onclick="saveToNotion()" id="notionButton" disabled>
+          Save Pocket Items to Notion
+        </button>
+        <div class="loading" id="notionLoading">Saving to Notion...</div>
+        <div id="notionResult"></div>
+      </div>
+    </div>
+
+    <script>
+      let requestToken = null;
+      let authUrl = null;
+
+      async function startOAuthFlow() {
+        const consumerKey = document.getElementById("consumerKey").value.trim();
+
+        if (!consumerKey) {
+          showResult("step1Result", "Please enter a consumer key.", "error");
+          return;
+        }
+
+        const button = document.getElementById("startButton");
+        const loading = document.getElementById("step1Loading");
+
+        button.disabled = true;
+        loading.style.display = "block";
+
+        try {
+          const response = await fetch("/api/auth/request-token", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              consumerKey: consumerKey,
+              redirectUri: window.location.origin + "/auth/callback",
+            }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            requestToken = data.requestToken;
+            authUrl = data.authUrl;
+
+            showResult(
+              "step1Result",
+              `✅ Request token obtained successfully!<br>
+                         <strong>Request Token:</strong> ${requestToken.substring(
+                           0,
+                           16
+                         )}...`,
+              "success"
+            );
+
+            // Show authorization step
+            document.getElementById("authInstructions").style.display = "block";
+            document.getElementById("authUrlDisplay").textContent = authUrl;
+            document.getElementById("tokenButton").disabled = false;
+          } else {
+            showResult("step1Result", `❌ Error: ${data.error}`, "error");
+          }
+        } catch (error) {
+          showResult(
+            "step1Result",
+            `❌ Network error: ${error.message}`,
+            "error"
+          );
+        } finally {
+          button.disabled = false;
+          loading.style.display = "none";
+        }
+      }
+
+      function openAuthUrl() {
+        if (authUrl) {
+          window.open(authUrl, "_blank");
+        }
+      }
+
+      async function getAccessToken() {
+        if (!requestToken) {
+          showResult("step3Result", "Please complete Step 1 first.", "error");
+          return;
+        }
+
+        const button = document.getElementById("tokenButton");
+        const loading = document.getElementById("step3Loading");
+
+        button.disabled = true;
+        loading.style.display = "block";
+
+        try {
+          const response = await fetch("/api/auth/access-token", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              requestToken: requestToken,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            showResult(
+              "step3Result",
+              `✅ Access token obtained successfully!<br>
+                         <strong>Username:</strong> ${data.username}`,
+              "success"
+            );
+
+            // Store credentials for Notion integration
+            currentConsumerKey = document.getElementById("consumerKey").value;
+            currentAccessToken = data.accessToken;
+
+            // Enable Notion button
+            document.getElementById("notionButton").disabled = false; // Show final results
+            document.getElementById("finalResults").innerHTML = `
+                        <div class="success">
+                            <h4>🎉 OAuth Flow Complete!</h4>
+                            <p><strong>Access Token:</strong></p>
+                            <pre>${data.accessToken}</pre>
+                            <p><strong>Username:</strong> ${data.username}</p>
+                            <p><strong>Consumer Key:</strong> ${
+                              document.getElementById("consumerKey").value
+                            }</p>
+                            <hr>
+                            <p><strong>Test your access token:</strong></p>
+                            <button onclick="testAccessToken('${
+                              document.getElementById("consumerKey").value
+                            }', '${
+              data.accessToken
+            }')" style="margin-bottom: 15px;">
+                                Fetch My Recent Pocket Items
+                            </button>
+                            <div id="pocketItems"></div>
+                        </div>
+                    `;
+          } else {
+            let errorMsg = data.error;
+            if (data.error === "Invalid or expired request token") {
+              errorMsg +=
+                "<br><br>This usually means you need to authorize the app first. Make sure you visited the authorization URL in Step 2 and approved the app.";
+            }
+            showResult("step3Result", `❌ Error: ${errorMsg}`, "error");
+          }
+        } catch (error) {
+          showResult(
+            "step3Result",
+            `❌ Network error: ${error.message}`,
+            "error"
+          );
+        } finally {
+          button.disabled = false;
+          loading.style.display = "none";
+        }
+      }
+
+      function showResult(elementId, message, type) {
+        const element = document.getElementById(elementId);
+        element.innerHTML = `<div class="${type}">${message}</div>`;
+      }
+
+      async function testAccessToken(consumerKey, accessToken) {
+        const pocketItemsDiv = document.getElementById("pocketItems");
+
+        try {
+          pocketItemsDiv.innerHTML =
+            '<div class="loading" style="display: block;">Fetching your Pocket items...</div>';
+
+          const response = await fetch("/api/test-access", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              consumerKey: consumerKey,
+              accessToken: accessToken,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            let itemsHtml = `
+              <div class="success">
+                <h4>🎉 Success! Found ${data.itemCount} items in your Pocket</h4>
+                <p><strong>Recent items:</strong></p>
+              </div>
+            `;
+
+            if (data.items && data.items.length > 0) {
+              data.items.forEach((item) => {
+                itemsHtml += `
+                  <div style="border: 1px solid #ddd; margin: 10px 0; padding: 15px; border-radius: 5px; background: #f9f9f9;">
+                    <h4 style="margin: 0 0 10px 0; color: #333;">
+                      <a href="${
+                        item.url
+                      }" target="_blank" style="text-decoration: none; color: #007cba;">
+                        ${item.title}
+                      </a>
+                    </h4>
+                    <p style="margin: 5px 0; color: #666; font-size: 14px;">
+                      ${item.excerpt}
+                    </p>
+                    <div style="font-size: 12px; color: #999; margin-top: 10px;">
+                      <span>📅 Added: ${new Date(
+                        item.timeAdded
+                      ).toLocaleDateString()}</span>
+                      ${
+                        item.wordCount > 0
+                          ? ` | 📖 ${item.wordCount} words`
+                          : ""
+                      }
+                      ${
+                        item.tags.length > 0
+                          ? ` | 🏷️ ${item.tags.join(", ")}`
+                          : ""
+                      }
+                    </div>
+                  </div>
+                `;
+              });
+            } else {
+              itemsHtml +=
+                '<p style="color: #666; font-style: italic;">No items found in your Pocket.</p>';
+            }
+
+            pocketItemsDiv.innerHTML = itemsHtml;
+          } else {
+            pocketItemsDiv.innerHTML = `<div class="error">❌ Error: ${data.error}</div>`;
+          }
+        } catch (error) {
+          pocketItemsDiv.innerHTML = `<div class="error">❌ Network error: ${error.message}</div>`;
+        }
+      }
+
+      let currentConsumerKey = null;
+      let currentAccessToken = null;
+
+      async function saveToNotion() {
+        const notionToken = document.getElementById("notionToken").value.trim();
+        const databaseId = document.getElementById("databaseId").value.trim();
+        const notionResultDiv = document.getElementById("notionResult");
+        const loading = document.getElementById("notionLoading");
+        const button = document.getElementById("notionButton");
+
+        if (!notionToken || !databaseId) {
+          showResult(
+            "notionResult",
+            "Please enter both Notion token and database ID.",
+            "error"
+          );
+          return;
+        }
+
+        if (!currentConsumerKey || !currentAccessToken) {
+          showResult(
+            "notionResult",
+            "Please complete the OAuth flow first.",
+            "error"
+          );
+          return;
+        }
+
+        button.disabled = true;
+        loading.style.display = "block";
+
+        try {
+          const response = await fetch("/api/save-to-notion", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              consumerKey: currentConsumerKey,
+              accessToken: currentAccessToken,
+              notionToken: notionToken,
+              databaseId: databaseId,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            let resultHtml = `
+              <div class="success">
+                <h4>🎉 Success! Saved ${data.savedCount} items to Notion</h4>
+                <p><strong>Total items processed:</strong> ${data.totalItems}</p>
+                <p><strong>Successfully saved:</strong> ${data.savedCount}</p>
+            `;
+
+            if (data.errors && data.errors.length > 0) {
+              resultHtml += `<p><strong>Errors:</strong> ${data.errors.length}</p>`;
+            }
+
+            resultHtml += "</div>";
+
+            if (data.savedItems && data.savedItems.length > 0) {
+              resultHtml += "<h4>Saved Items:</h4>";
+              data.savedItems.forEach((item) => {
+                resultHtml += `
+                  <div style="border: 1px solid #c3e6cb; margin: 10px 0; padding: 10px; border-radius: 5px; background: #f0f9f0;">
+                    <strong>${item.title}</strong><br>
+                    <small style="color: #666;">Notion ID: ${item.id}</small>
+                  </div>
+                `;
+              });
+            }
+
+            notionResultDiv.innerHTML = resultHtml;
+          } else {
+            showResult("notionResult", `❌ Error: ${data.error}`, "error");
+          }
+        } catch (error) {
+          showResult(
+            "notionResult",
+            `❌ Network error: ${error.message}`,
+            "error"
+          );
+        } finally {
+          button.disabled = false;
+          loading.style.display = "none";
+        }
+      }
+
+      // Handle callback from Pocket authorization
+      if (window.location.pathname === "/auth/callback") {
+        document.body.innerHTML = `
+                <div class="container">
+                    <h1>Authorization Complete</h1>
+                    <div class="success">
+                        <p>✅ You have successfully authorized the app with Pocket!</p>
+                        <p>You can now close this window and return to the main page to complete the OAuth flow.</p>
+                    </div>
+                    <button onclick="window.close()">Close Window</button>
+                    <button onclick="window.location.href='/'">Return to Main Page</button>
+                </div>
+            `;
+      }
+    </script>
+  </body>
+</html>
